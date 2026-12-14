@@ -52,6 +52,9 @@ func (s *Server) sec() *securityState {
 			p, _ = httpsec.ParseProxies("none")
 		}
 		st.proxies = p
+		if bad := p.SetFrameAncestors(s.cfg.FrameAncestors); len(bad) > 0 {
+			slog.Error("security: ignoring invalid FRAME_ANCESTORS entries", "entries", bad)
+		}
 		for _, o := range strings.Split(s.cfg.AllowedOrigins, ",") {
 			if o = strings.TrimSpace(o); o != "" {
 				st.origins = append(st.origins, o)

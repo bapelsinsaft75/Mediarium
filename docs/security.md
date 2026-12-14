@@ -143,6 +143,17 @@ environment:
   - ALLOWED_ORIGINS=media.example.com
 ```
 
+## FRAME_ANCESTORS
+
+Normally not needed. Mediarium refuses to be shown inside a frame on another site (`frame-ancestors 'none'` and `X-Frame-Options: DENY`). To show it inside a dashboard you run yourself, list that dashboard's address:
+
+```yaml
+environment:
+  - FRAME_ANCESTORS=https://dashboard.example.com
+```
+
+Separate several with commas or spaces. `https://*.example.com` allows every site under that domain. Only plain addresses are accepted (scheme, host and an optional port); anything else is ignored and written to the log. A listed site can show the signed-in Mediarium to whoever opens it, so only list sites you run yourself. The sign-in cookie is `SameSite=Strict`, so signing in inside the frame only works when the dashboard is on the same site, for example `dashboard.example.com` and `media.example.com`.
+
 ## Updating the program
 
 Three things in Mediarium deal with new versions. The last two can put a new program in place. All three are limited to administrators. The last two are checked before they run and written to the log and the Activity page. You can undo them with **Go back to the image's version** (or by removing the installed file). None of them needs the Docker socket or extra privileges. The last two only work in the Docker images, on Linux.

@@ -35,6 +35,9 @@ var privateRanges = []string{
 // believed. The zero value trusts nobody.
 type Proxies struct {
 	prefixes []netip.Prefix
+	// frameAncestors are the sites allowed to show Mediarium in a frame
+	// (FRAME_ANCESTORS). Empty, the default, allows none.
+	frameAncestors []string
 }
 
 // ParseProxies reads a TRUSTED_PROXIES value: a comma-separated list of

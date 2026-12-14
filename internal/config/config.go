@@ -40,6 +40,10 @@ type Config struct {
 	// header (comma-separated; usually empty).
 	AllowedOrigins string
 
+	// FrameAncestors are the sites allowed to show Mediarium inside a frame
+	// (FRAME_ANCESTORS), for example your own dashboard. Empty allows none.
+	FrameAncestors string
+
 	// URLBase is the sub-path Mediarium is served under behind a reverse proxy,
 	// for example "/mediarium" (URL_BASE). It starts with a slash and has none
 	// at the end; empty means the root, which is how it always worked. A value
@@ -99,6 +103,7 @@ func Load() Config {
 
 		TrustedProxies: envStr("TRUSTED_PROXIES", "private"),
 		AllowedOrigins: envStr("ALLOWED_ORIGINS", ""),
+		FrameAncestors: envStr("FRAME_ANCESTORS", ""),
 
 		BundledFlareSolverr: truthy(envStr("BUNDLED_FLARESOLVERR", "")),
 		PauseAutomation:     truthy(envStr("MEDIARIUM_PAUSE_AUTOMATION", "")),

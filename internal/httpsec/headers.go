@@ -2,6 +2,7 @@ package httpsec
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 )
 
@@ -53,9 +54,14 @@ func (p *Proxies) HeadersWithFrames(next http.Handler, frames func() []string) h
 				policy = strings.Replace(policy, youtubeFrame, "frame-src https://www.youtube-nocookie.com "+strings.Join(extra, " ")+";", 1)
 			}
 		}
+		if len(p.frameAncestors) > 0 {
+			policy = strings.Replace(policy, "frame-ancestors 'none'", "frame-ancestors 'self' "+strings.Join(p.frameAncestors, " "), 1)
+		}
 		h.Set("Content-Security-Policy", policy)
 		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("X-Frame-Options", "DENY")
+		if len(p.frameAncestors) == 0 {
+			h.Set("X-Frame-Options", "DENY")
+		}
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
@@ -66,4 +72,26 @@ func (p *Proxies) HeadersWithFrames(next http.Handler, frames func() []string) h
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// frameOrigin matches one FRAME_ANCESTORS entry: an http(s) origin, with an
+// optional "*." in front of the host name, and no path.
+var frameOrigin = regexp.MustCompile(`^https?://(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:[0-9]{1,5})?$`)
+
+// SetFrameAncestors reads FRAME_ANCESTORS: a comma- or space-separated list
+// of sites (such as https://dashboard.example.com) that may show Mediarium
+// inside a frame. Those sites then also see the signed-in Mediarium, so only
+// list sites you run yourself. Entries that are not a plain origin are
+// refused and returned, so the caller can log them.
+func (p *Proxies) SetFrameAncestors(spec string) (bad []string) {
+	p.frameAncestors = nil
+	for _, f := range strings.FieldsFunc(spec, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' }) {
+		o := strings.TrimRight(strings.ToLower(f), "/")
+		if !frameOrigin.MatchString(o) {
+			bad = append(bad, f)
+			continue
+		}
+		p.frameAncestors = append(p.frameAncestors, o)
+	}
+	return bad
 }
